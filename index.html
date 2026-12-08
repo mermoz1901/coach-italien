@@ -846,6 +846,15 @@ function similarity(a,b){
     d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(b[i-1]===a[j-1]?0:1));
   return 1 - d[b.length][a.length]/Math.max(a.length,b.length);
 }
+const STANDALONE = (navigator.standalone===true) || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+const APP_URL = "mermoz1901.github.io/coach-italien";
+function micHint(el){
+  if(micOk) return;
+  el.className="feedback info";
+  el.innerHTML = STANDALONE
+    ? "🎤 <b>Le micro ne marche pas depuis l'icône</b> (limite d'Apple). Pour que Giulia t'écoute et te corrige, ouvre CIAO dans <b>Safari</b> : <b>"+APP_URL+"</b>. Ici, dis la phrase à voix haute puis juge-toi avec les boutons."
+    : "🎤 <b>Micro indisponible</b>. Vérifie que la dictée est activée (Réglages › Général › Clavier › Activer la dictée) et que Safari a le droit d'utiliser le micro. En attendant, dis la phrase à voix haute puis juge-toi avec les boutons.";
+}
 function wordDiff(expected, heardList){
   const heard = heardList.flatMap(h=>norm(h).split(" ")).filter(Boolean);
   const words = expected.split(/\s+/);
@@ -898,7 +907,7 @@ function render(){
   revealed = s.stage===0;
   $("startBox").classList.add("hidden"); $("cardBox").classList.remove("hidden");
   $("startRow").classList.add("hidden"); $("actions").classList.remove("hidden"); $("done").classList.add("hidden");
-  hideFb();
+  hideFb(); micHint($("fb"));
   if(s.stage===0){
     $("mode").textContent = s.seen ? "Écoute et répète" : "Nouvelle formule · écoute et répète";
     $("it").textContent=p.it; $("it").classList.remove("hidden");
@@ -1062,7 +1071,7 @@ function rpTurn(){
 function rpAsk(){
   const m=rp.d.turns[rp.k].me; rp.tries=0; rp.helped=false;
   $("rpPanel").classList.remove("hidden"); $("rpHint").textContent="Dis : « "+m.fr+" »";
-  $("rpAns").classList.add("hidden"); $("rpFb").className="feedback hidden";
+  $("rpAns").classList.add("hidden"); $("rpFb").className="feedback hidden"; micHint($("rpFb"));
   $("rpMic").classList.toggle("hidden",!micOk); $("rpOk").classList.toggle("hidden",micOk);
   try{ $("rpPanel").scrollIntoView({block:"nearest",behavior:"smooth"}); }catch(e){}
 }
