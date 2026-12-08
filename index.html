@@ -110,6 +110,9 @@
   .avsay:after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--ink);border-bottom:0}
   .confetti{position:absolute;top:10px;width:8px;height:12px;border-radius:2px;pointer-events:none;animation:fall 2.4s ease-in forwards}
   @keyframes fall{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),190px) rotate(var(--r));opacity:0}}
+  .wdiff{margin-top:6px;font-family:Fraunces,serif;font-size:19px;font-weight:700;line-height:1.35}
+  .w-ok{color:var(--ok)}
+  .w-ko{color:var(--terra);text-decoration:underline wavy;text-underline-offset:3px}
   .rp-log{display:flex;flex-direction:column;gap:10px;margin-top:18px}
   .rp-msg{max-width:86%;padding:10px 14px;border-radius:16px;display:flex;flex-direction:column;gap:3px;animation:pop .25s ease}
   .rp-msg b{font-size:12px;text-transform:uppercase;letter-spacing:.06em;opacity:.75}
@@ -843,6 +846,23 @@ function similarity(a,b){
     d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(b[i-1]===a[j-1]?0:1));
   return 1 - d[b.length][a.length]/Math.max(a.length,b.length);
 }
+function wordDiff(expected, heardList){
+  const heard = heardList.flatMap(h=>norm(h).split(" ")).filter(Boolean);
+  const words = expected.split(/\s+/);
+  let ok=0;
+  const html = words.map(w=>{
+    const n = norm(w); if(!n) return w;
+    const hit = n.split(" ").every(part=>heard.some(h=>h===part || (part.length>3 && similarity(h,part)>=0.75)));
+    if(hit) ok++;
+    return `<span class="${hit?'w-ok':'w-ko'}">${w.replace(/[&<>]/g,"")}</span>`;
+  }).join(" ");
+  return {html, ok, total:words.length};
+}
+function diffFb(el, kind, intro, expected, alts){
+  const d = wordDiff(expected, alts);
+  el.className = "feedback "+kind;
+  el.innerHTML = `<div>${intro}</div><div class="wdiff">${d.html}</div>`;
+}
 function listen(){
   if(!micOk) return;
   const btn = document.getElementById("btnMic");
@@ -853,7 +873,7 @@ function listen(){
       const alts=[...ev.results[0]].map(r=>r.transcript);
       const best=Math.max(...alts.map(t=>similarity(t,PHRASES[cur].it)));
       if(best>=0.75){ showFb("ok","Perfetto ! J'ai entendu « "+alts[0]+" »"); cheer(); setTimeout(()=>answer(true),1200); }
-      else { showFb("ko","J'ai entendu « "+alts[0]+" ». Réécoutez et réessayez."); comfort(); }
+      else { diffFb($("fb"),"ko","J'ai entendu « "+alts[0]+" ». En rouge, les mots à reprendre :",PHRASES[cur].it,alts); comfort(); setTimeout(()=>say(PHRASES[cur].it,0.8),900); }
     };
     rec.onerror = ()=>{ micOk=false; document.getElementById("btnMic").classList.add("hidden");
       showFb("info","Le micro n'est pas disponible ici : dites la phrase à voix haute, puis jugez-vous avec les boutons."); };
@@ -1060,9 +1080,9 @@ function rpListen(){
     r.onresult=ev=>{
       const alts=[...ev.results[0]].map(x=>x.transcript), targets=[m.it,...(m.alt||[])];
       const best=Math.max(...alts.flatMap(a=>targets.map(t=>similarity(a,t))));
-      if(best>=0.68){ rpFb("ok","Perfetto ! J'ai entendu « "+alts[0]+" »"); rpSuccess(); }
-      else { rp.tries++; comfort(); rpFb("ko","J'ai entendu « "+alts[0]+" ». Réessaie, ou demande de l'aide.");
-        say("Come, scusi?",1); $("rpOk").classList.remove("hidden"); if(rp.tries>=2 && !rp.helped) rpHelp(); }
+      if(best>=0.68){ diffFb($("rpFb"),"ok","Perfetto ! J'ai entendu « "+alts[0]+" »",m.it,alts); rpSuccess(); }
+      else { rp.tries++; comfort(); diffFb($("rpFb"),"ko","J'ai entendu « "+alts[0]+" ». La bonne réplique, en rouge les mots à reprendre :",m.it,alts);
+        say("Come, scusi?",1,()=>say(m.it,0.8)); $("rpOk").classList.remove("hidden"); if(rp.tries>=2 && !rp.helped){ rp.helped=true; $("rpAns").innerHTML=`<div class="phon">Prononciation : ${esc(m.ph)}</div>`; $("rpAns").classList.remove("hidden"); } }
     };
     r.onerror=()=>{ micOk=false; btn.classList.add("hidden"); $("rpOk").classList.remove("hidden");
       rpFb("info","Le micro n'est pas disponible ici : dis ta réplique à voix haute, puis appuie sur « Je l'ai dit »."); };
