@@ -110,6 +110,19 @@
   .avsay:after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--ink);border-bottom:0}
   .confetti{position:absolute;top:10px;width:8px;height:12px;border-radius:2px;pointer-events:none;animation:fall 2.4s ease-in forwards}
   @keyframes fall{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),190px) rotate(var(--r));opacity:0}}
+  .rp-log{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+  .rp-msg{max-width:86%;padding:10px 14px;border-radius:16px;display:flex;flex-direction:column;gap:3px;animation:pop .25s ease}
+  .rp-msg b{font-size:12px;text-transform:uppercase;letter-spacing:.06em;opacity:.75}
+  .rp-msg .rp-it{font-family:Fraunces,serif;font-size:20px;font-weight:700;line-height:1.2}
+  .rp-msg .rp-fr{font-size:14px;opacity:.75}
+  .rp-msg.npc{align-self:flex-start;background:var(--laguna-soft);color:var(--ink);border-bottom-left-radius:4px}
+  .rp-msg.me{align-self:flex-end;background:var(--laguna);color:#fff;border-bottom-right-radius:4px}
+  @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+  .rp-panel{margin-top:16px;padding:14px;border:2px dashed var(--laguna);border-radius:16px}
+  .rp-hint{font-size:18px;font-weight:500;margin-top:4px}
+  .rp-ans{margin-top:10px}.rp-ans .rp-it{font-family:Fraunces,serif;font-size:22px;font-weight:700}
+  .rp-work{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+  .rp-work button{min-height:auto;padding:6px 10px;font-size:15px}
   @media (prefers-reduced-motion:reduce){#gHead,#gBody,#gHand,#sparkles path{animation:none!important}.confetti{display:none}}
   @media (max-width:560px){.avatar{align-self:center;margin-top:14px}}
   @media (max-width:560px){
@@ -205,10 +218,31 @@
       <p>Tout le module est maîtrisé. Rejouez la scène demain pour les ancrer : c'est la répétition espacée qui les fixe.</p>
       <button class="b-pri" id="btnReplay">Rejouer la scène</button> <button class="b-sec" id="btnHome">Changer de module</button>
     </div>
+    <div id="rpBox" class="hidden">
+      <div id="rpLog" class="rp-log"></div>
+      <div id="rpPanel" class="rp-panel hidden">
+        <div class="mode">À toi · réponds en italien</div>
+        <div class="rp-hint" id="rpHint"></div>
+        <div id="rpAns" class="rp-ans hidden"></div>
+        <div id="rpFb" class="feedback hidden"></div>
+        <div class="row">
+          <button class="b-mic" id="rpMic">🎤 Je réponds</button>
+          <button class="b-sec" id="rpHelp">💡 Aide</button>
+          <button class="b-sec" id="rpAgain">🔊 Réécouter</button>
+          <button class="b-ok hidden" id="rpOk">✅ Je l'ai dit</button>
+        </div>
+      </div>
+      <div id="rpEnd" class="start hidden">
+        <div class="it">Scena finita!</div>
+        <p id="rpScore"></p>
+        <div id="rpWork"></div>
+        <div class="row" style="justify-content:center"><button class="b-pri" id="rpReplay">Rejouer le dialogue</button> <button class="b-sec" id="rpHome">Changer de module</button></div>
+      </div>
+    </div>
   </div>
 
   <div class="list">
-    <h2>Les formules du module</h2>
+    <h2 id="listTitle">Les formules du module</h2>
     <div id="list"></div>
   </div>
 
@@ -780,16 +814,19 @@ function party(){
     av.appendChild(c); setTimeout(()=>c.remove(),3200);
   }
 }
-function say(text, rate=0.9){
-  if(!("speechSynthesis" in window)) return;
+function say(text, rate=0.9, cb){
+  let fired=false; const done=()=>{ if(fired) return; fired=true; talk(false); if(cb) cb(); };
+  const est = 1200 + text.length*95/rate;
+  if(!("speechSynthesis" in window)){ if(cb) setTimeout(done, est); return; }
   try{
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "it-IT"; u.rate = rate; if(voice) u.voice = voice;
-    u.onstart = ()=>talk(true); u.onend = ()=>talk(false); u.onerror = ()=>talk(false);
+    u.onstart = ()=>talk(true); u.onend = done; u.onerror = done;
     speechSynthesis.speak(u);
-    setTimeout(()=>{ if(!speechSynthesis.speaking) talk(false); }, 6000);
-  }catch(e){ talk(false); }
+    setTimeout(()=>{ if(!speechSynthesis.speaking) done(); }, 6000);
+    if(cb) setTimeout(done, est+4000);
+  }catch(e){ done(); }
 }
 // clignement des yeux
 setInterval(()=>{ const e=document.getElementById("eyes"); e.style.transform="scaleY(.1)"; e.style.transformOrigin="75px 66px"; setTimeout(()=>e.style.transform="",140); }, 4200);
@@ -936,13 +973,125 @@ function renderPick(){
     const head = (i===0 || (SCENES[i-1].group||"Les scènes")!==(sc.group||"Les scènes")) ? `<div class="mode" style="flex-basis:100%;margin:${i?'10px':'0'} 0 0">${sc.group||"Les scènes"}</div>` : "";
     return head+`<button class="pick ${sc===scene?'on':''}" data-i="${i}">${sc.title}<small>${n} / ${sc.phrases.length} maîtrisées</small></button>`;
   }).join("");
-  [...$("scenePick").querySelectorAll("button")].forEach(b=>b.onclick=()=>selectScene(+b.dataset.i));
+  $("scenePick").innerHTML += `<div class="mode" style="flex-basis:100%;margin:10px 0 0">Jeux de rôle · avec la voix</div>` + DIALOGS.map((d,i)=>{
+    const b=rpBest(d); return `<button class="pick" data-d="${i}">🎭 ${d.title}<small>${b==null?"à découvrir":"meilleur : "+b+" / "+rpMine(d)}</small></button>`; }).join("");
+  [...$("scenePick").querySelectorAll("button[data-i]")].forEach(b=>b.onclick=()=>selectScene(+b.dataset.i));
+  [...$("scenePick").querySelectorAll("button[data-d]")].forEach(b=>b.onclick=()=>startDialog(+b.dataset.d));
 }
 function home(){
   try{ speechSynthesis.cancel(); }catch(e){}
+  if(typeof rp!=="undefined" && rp){ rp=null; $("rpBox").classList.add("hidden"); $("listTitle").textContent="Les formules du module";
+    $("hTitle").textContent=scene.title; $("hSub").textContent="Coach d'italien · "+scene.sub; document.title="Coach d'italien – "+scene.title; updateProgress(); }
   cur=null; $("cardBox").classList.add("hidden"); $("actions").classList.add("hidden"); $("done").classList.add("hidden");
   $("startBox").classList.remove("hidden"); $("startRow").classList.remove("hidden"); renderPick(); renderList();
 }
+
+/* ---------- Jeux de rôle ---------- */
+const DIALOGS = [
+ {id:"rp-negozio", title:"Nel negozio: chiedere la strada", sub:"jeu de rôle · jour 1 · dans un commerce", who:"Il commesso", turns:[
+  {npc:{it:"Buongiorno!", fr:"Bonjour !"}, me:{it:"Buongiorno. Mi scusi, posso chiedere un'informazione?", fr:"Bonjour. Excusez-moi, je peux demander un renseignement ?", ph:"bouone-DJOR-no. mi SKOU-zi, POS-so KIÈ-dé-ré ou-nine-for-ma-TSIO-né", alt:["Buongiorno, posso chiedere un'informazione?"]}},
+  {npc:{it:"Certo, mi dica.", fr:"Bien sûr, je vous écoute."}, me:{it:"Dov'è Piazza San Marco?", fr:"Où est la place Saint-Marc ?", ph:"do-VÈ PIAT-tsa sane MAR-ko", alt:["Scusi, dov'è Piazza San Marco?"]}},
+  {npc:{it:"Sempre dritto, poi a destra, dopo il ponte.", fr:"Tout droit, puis à droite, après le pont."}, me:{it:"Scusi, non ho capito. Può ripetere più lentamente?", fr:"Excusez-moi, je n'ai pas compris. Vous pouvez répéter plus lentement ?", ph:"SKOU-zi, none o ka-PI-to. pou-O ri-PÈ-té-ré pi-OU lèn-ta-MÈN-té", alt:["Non ho capito, può ripetere?","Può ripetere più lentamente?"]}},
+  {npc:{it:"Sempre dritto. Poi a destra. Dopo il ponte.", fr:"Tout droit. Puis à droite. Après le pont."}, me:{it:"Quindi, a destra dopo il ponte? Ho capito bene?", fr:"Donc, à droite après le pont ? J'ai bien compris ?", ph:"KOUINE-di, a DÈS-tra DO-po il PONE-té? o ka-PI-to BÈ-né", alt:["Quindi a destra dopo il ponte?","Dunque, a destra dopo il ponte?"]}},
+  {npc:{it:"Sì, esatto!", fr:"Oui, exactement !"}, me:{it:"Grazie mille. Buona giornata.", fr:"Merci beaucoup. Bonne journée.", ph:"GRA-tsié MIL-lé. BOUO-na djor-NA-ta", alt:["Grazie mille, arrivederci."]}},
+  {npc:{it:"Prego, arrivederci!", fr:"Je vous en prie, au revoir !"}}]},
+ {id:"rp-presento", title:"Primo contatto: mi presento", sub:"jeu de rôle · jour 1 · se présenter", who:"Marco", turns:[
+  {npc:{it:"Buongiorno! Mi chiamo Marco. E Lei, come si chiama?", fr:"Bonjour ! Je m'appelle Marco. Et vous, comment vous appelez-vous ?"}, me:{it:"Piacere, mi chiamo Bruno.", fr:"Enchanté, je m'appelle Bruno.", ph:"pia-TCHÉ-ré, mi KIA-mo BROU-no", alt:["Mi chiamo Bruno.","Sono Bruno."]}},
+  {npc:{it:"Piacere! Di dov'è?", fr:"Enchanté ! D'où êtes-vous ?"}, me:{it:"Sono francese, di Vannes, in Bretagna.", fr:"Je suis français, de Vannes, en Bretagne.", ph:"SO-no frane-TCHÉ-zé, di VANE, in bré-TA-gna", alt:["Sono francese.","Sono di Vannes."]}},
+  {npc:{it:"E dove abita?", fr:"Et où habitez-vous ?"}, me:{it:"Abito a Vannes.", fr:"J'habite à Vannes.", ph:"A-bi-to a VANE", alt:["Abito in Bretagna."]}},
+  {npc:{it:"Perché è a Venezia?", fr:"Pourquoi êtes-vous à Venise ?"}, me:{it:"Sono qui per imparare l'italiano.", fr:"Je suis ici pour apprendre l'italien.", ph:"SO-no koui pèr im-pa-RA-ré li-ta-LIA-no", alt:["Per imparare l'italiano.","Sono qui per un corso d'italiano."]}},
+  {npc:{it:"Bravo! E che lavoro fa?", fr:"Bravo ! Et que faites-vous comme travail ?"}, me:{it:"Lavoro come investitore.", fr:"Je travaille comme investisseur.", ph:"la-VO-ro KO-mé in-vès-ti-TO-ré", alt:[]}},
+  {npc:{it:"Ma Lei parla bene italiano!", fr:"Mais vous parlez bien italien !"}, me:{it:"Grazie! Non parlo bene italiano, ma lo studio.", fr:"Merci ! Je ne parle pas bien italien, mais je l'étudie.", ph:"GRA-tsié! none PAR-lo BÈ-né i-ta-LIA-no, ma lo STOU-dio", alt:["Parlo un po' d'italiano.","Non parlo bene italiano."]}},
+  {npc:{it:"Benvenuto a Venezia!", fr:"Bienvenue à Venise !"}, me:{it:"Grazie, arrivederci!", fr:"Merci, au revoir !", ph:"GRA-tsié, ar-ri-vé-DÈR-tchi", alt:["Grazie mille, arrivederci!"]}},
+  {npc:{it:"Arrivederci, buona giornata!", fr:"Au revoir, bonne journée !"}}]},
+ {id:"rp-bar", title:"Al bar: ordinare", sub:"jeu de rôle · au café avec Giulia", who:"Giulia, la barista", turns:[
+  {npc:{it:"Buongiorno! Cosa prende?", fr:"Bonjour ! Qu'est-ce que vous prenez ?"}, me:{it:"Buongiorno. Un caffè, per favore.", fr:"Bonjour. Un café, s'il vous plaît.", ph:"bouone-DJOR-no. oune kaf-FÈ, pèr fa-VO-ré", alt:["Un caffè, per favore.","Vorrei un caffè."]}},
+  {npc:{it:"Al banco o al tavolo?", fr:"Au comptoir ou à table ?"}, me:{it:"Al banco, grazie.", fr:"Au comptoir, merci.", ph:"al BANE-ko, GRA-tsié", alt:["Al tavolo, grazie."]}},
+  {npc:{it:"Desidera altro?", fr:"Vous désirez autre chose ?"}, me:{it:"Sì, un cornetto, per favore.", fr:"Oui, un croissant, s'il vous plaît.", ph:"si, oune kor-NÈT-to, pèr fa-VO-ré", alt:["Un cornetto, per favore."]}},
+  {npc:{it:"Ecco a Lei. Altro?", fr:"Voilà pour vous. Autre chose ?"}, me:{it:"No, basta così. Quanto costa?", fr:"Non, ça suffit. Combien ça coûte ?", ph:"no, BAS-ta ko-ZI. KOUANE-to KOS-ta", alt:["Basta così, grazie.","Quanto costa?"]}},
+  {npc:{it:"Due euro e cinquanta.", fr:"Deux euros cinquante."}, me:{it:"Posso pagare con la carta?", fr:"Je peux payer par carte ?", ph:"POS-so pa-GA-ré kone la KAR-ta", alt:[]}},
+  {npc:{it:"Certo!", fr:"Bien sûr !"}, me:{it:"Grazie mille. Arrivederci!", fr:"Merci beaucoup. Au revoir !", ph:"GRA-tsié MIL-lé. ar-ri-vé-DÈR-tchi", alt:["Grazie, arrivederci!"]}},
+  {npc:{it:"Grazie a Lei, buona giornata!", fr:"Merci à vous, bonne journée !"}}]}
+];
+let rp=null;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function rpMine(d){ return d.turns.filter(t=>t.me).length; }
+function rpBest(d){ try{ const v=JSON.parse(localStorage.getItem("coach-it-"+d.id)); return v&&typeof v.best==="number"?v.best:null; }catch(e){ return null; } }
+function startDialog(i){
+  const d=DIALOGS[i]; try{ speechSynthesis.cancel(); }catch(e){}
+  rp={d,i,k:0,tries:0,helped:false,res:[]}; cur=null;
+  ["startBox","startRow","actions","done","cardBox"].forEach(x=>$(x).classList.add("hidden"));
+  $("rpBox").classList.remove("hidden"); $("rpEnd").classList.add("hidden"); $("rpPanel").classList.add("hidden"); $("rpLog").innerHTML="";
+  $("hTitle").textContent=d.title; $("hSub").textContent="Coach d'italien · "+d.sub; document.title="Coach d'italien – "+d.title;
+  $("listTitle").textContent="Tes répliques, pour préparer";
+  $("list").innerHTML=d.turns.filter(t=>t.me).map(t=>`<div class="item"><span><b>${esc(t.me.fr)}</b><br><em>${esc(t.me.it)}</em></span></div>`).join("");
+  rpProgress(); pickVoice(); mood("wave",1600); bubble("Iniziamo!",1400);
+  setTimeout(rpTurn,900);
+}
+function rpProgress(){ const n=rpMine(rp.d), k=rp.res.length; $("pTxt").textContent="Réplique "+k+" / "+n; $("pBar").style.width=(100*k/n)+"%"; }
+function rpAdd(who,it,fr){
+  const div=document.createElement("div"); div.className="rp-msg "+who;
+  div.innerHTML=`<b>${who==="npc"?esc(rp.d.who):"Toi"}</b><span class="rp-it">${esc(it)}</span><span class="rp-fr">${esc(fr)}</span>`;
+  $("rpLog").appendChild(div); try{ div.scrollIntoView({block:"nearest",behavior:"smooth"}); }catch(e){}
+}
+function rpTurn(){
+  if(!rp) return; const t=rp.d.turns[rp.k]; if(!t){ rpFinish(); return; }
+  $("rpPanel").classList.add("hidden"); rpAdd("npc",t.npc.it,t.npc.fr);
+  const me=rp; say(t.npc.it,0.9,()=>{ if(rp!==me) return; if(t.me) rpAsk(); else setTimeout(rpFinish,500); });
+}
+function rpAsk(){
+  const m=rp.d.turns[rp.k].me; rp.tries=0; rp.helped=false;
+  $("rpPanel").classList.remove("hidden"); $("rpHint").textContent="Dis : « "+m.fr+" »";
+  $("rpAns").classList.add("hidden"); $("rpFb").className="feedback hidden";
+  $("rpMic").classList.toggle("hidden",!micOk); $("rpOk").classList.toggle("hidden",micOk);
+  try{ $("rpPanel").scrollIntoView({block:"nearest",behavior:"smooth"}); }catch(e){}
+}
+function rpHelp(){
+  if(!rp) return; const m=rp.d.turns[rp.k].me; rp.helped=true;
+  $("rpAns").innerHTML=`<div class="rp-it">${esc(m.it)}</div><div class="phon">Prononciation : ${esc(m.ph)}</div>`;
+  $("rpAns").classList.remove("hidden"); $("rpOk").classList.remove("hidden"); say(m.it,0.85);
+}
+function rpFb(kind,txt){ const f=$("rpFb"); f.className="feedback "+kind; f.textContent=txt; }
+function rpListen(){
+  if(!rp||!micOk) return; const m=rp.d.turns[rp.k].me, btn=$("rpMic");
+  try{
+    const r=new SR(); r.lang="it-IT"; r.interimResults=false; r.maxAlternatives=3;
+    btn.classList.add("listening"); btn.textContent="🎤 J'écoute…"; mood("listen",0); bubble("Ti ascolto…",8000);
+    r.onresult=ev=>{
+      const alts=[...ev.results[0]].map(x=>x.transcript), targets=[m.it,...(m.alt||[])];
+      const best=Math.max(...alts.flatMap(a=>targets.map(t=>similarity(a,t))));
+      if(best>=0.68){ rpFb("ok","Perfetto ! J'ai entendu « "+alts[0]+" »"); rpSuccess(); }
+      else { rp.tries++; comfort(); rpFb("ko","J'ai entendu « "+alts[0]+" ». Réessaie, ou demande de l'aide.");
+        say("Come, scusi?",1); $("rpOk").classList.remove("hidden"); if(rp.tries>=2 && !rp.helped) rpHelp(); }
+    };
+    r.onerror=()=>{ micOk=false; btn.classList.add("hidden"); $("rpOk").classList.remove("hidden");
+      rpFb("info","Le micro n'est pas disponible ici : dis ta réplique à voix haute, puis appuie sur « Je l'ai dit »."); };
+    r.onend=()=>{ btn.classList.remove("listening"); btn.textContent="🎤 Je réponds"; av.classList.remove("av-listen"); const b=$("avSay"); if(b.textContent==="Ti ascolto…") b.classList.remove("on"); };
+    r.start();
+  }catch(e){ micOk=false; btn.classList.add("hidden"); $("rpOk").classList.remove("hidden"); }
+}
+function rpSuccess(){
+  if(!rp) return; const m=rp.d.turns[rp.k].me;
+  rp.res.push({m, first: rp.tries===0 && !rp.helped});
+  $("rpPanel").classList.add("hidden"); rpAdd("me",m.it,m.fr); cheer(); rpProgress();
+  rp.k++; const me=rp; setTimeout(()=>{ if(rp===me) rpTurn(); },1200);
+}
+function rpFinish(){
+  if(!rp) return; $("rpPanel").classList.add("hidden");
+  const n=rp.res.length, good=rp.res.filter(r=>r.first).length;
+  const prev=rpBest(rp.d); try{ localStorage.setItem("coach-it-"+rp.d.id, JSON.stringify({best:Math.max(good,prev||0), n})); }catch(e){}
+  $("rpScore").textContent = good+" / "+n+" répliques réussies du premier coup, sans aide."+(good===n?" Perfetto!":" Rejoue le dialogue demain pour les ancrer.");
+  const work=rp.res.filter(r=>!r.first);
+  $("rpWork").innerHTML = work.length ? `<div class="mode" style="text-align:left;margin-top:6px">À retravailler</div>`+work.map((r,j)=>`<div class="rp-work"><span><b>${esc(r.m.it)}</b><br><em style="font-style:normal;color:var(--muted)">${esc(r.m.fr)}</em></span><button class="b-sec" data-j="${j}">🔊</button></div>`).join("") : "";
+  [...$("rpWork").querySelectorAll("button")].forEach(b=>b.onclick=()=>say(work[+b.dataset.j].m.it,0.8));
+  $("rpEnd").classList.remove("hidden");
+  if(good===n) party(); else cheer();
+  try{ $("rpEnd").scrollIntoView({block:"nearest",behavior:"smooth"}); }catch(e){}
+}
+$("rpMic").onclick=rpListen; $("rpHelp").onclick=rpHelp; $("rpOk").onclick=rpSuccess;
+$("rpAgain").onclick=()=>{ if(rp&&rp.d.turns[rp.k]) say(rp.d.turns[rp.k].npc.it,0.7); };
+$("rpReplay").onclick=()=>{ if(rp) startDialog(rp.i); };
+$("rpHome").onclick=()=>home();
 $("btnHome").onclick=home; $("btnScenes").onclick=home;
 let startIdx=0; try{ const c=localStorage.getItem("coach-it-current"); const k=SCENES.findIndex(x=>x.id===c); if(k>=0) startIdx=k; }catch(e){}
 selectScene(startIdx);
