@@ -872,22 +872,38 @@ function diffFb(el, kind, intro, expected, alts){
   el.className = "feedback "+kind;
   el.innerHTML = `<div>${intro}</div><div class="wdiff">${d.html}</div>`;
 }
+/* Écoute robuste (iPhone) : coupe la voix de Giulia avant d'écouter, garde le dernier texte entendu,
+   et dit clairement quand rien n'a été entendu au lieu de rester muet. */
+function micListen(btn, idleLabel, onHeard, onSilence, onDenied){
+  try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
+  let alts=[], handled=false;
+  const r=new SR(); r.lang="it-IT"; r.interimResults=true; r.continuous=false; r.maxAlternatives=3;
+  btn.classList.add("listening"); btn.textContent="🎤 J'écoute…"; mood("listen",0); bubble("Ti ascolto…",8000);
+  const finish=()=>{ if(handled) return; handled=true; try{ r.stop(); }catch(e){}
+    if(alts.length && alts[0].trim()) onHeard(alts); else onSilence(); };
+  r.onresult=ev=>{ const res=ev.results[ev.results.length-1];
+    const t=[...res].map(x=>x.transcript).filter(x=>x&&x.trim()); if(t.length) alts=t;
+    if(res.isFinal) finish(); };
+  r.onerror=ev=>{ const e=ev&&ev.error; if(e==="not-allowed"||e==="service-not-allowed"){ handled=true; onDenied(); } };
+  r.onend=()=>{ btn.classList.remove("listening"); btn.textContent=idleLabel; av.classList.remove("av-listen");
+    const b=$("avSay"); if(b.textContent==="Ti ascolto…") b.classList.remove("on"); finish(); };
+  setTimeout(()=>{ try{ r.start(); }catch(e){ handled=true; onDenied(); } },300);
+  setTimeout(()=>{ try{ r.stop(); }catch(e){} },9000);
+}
+const SILENCE_MSG="Je n'ai rien entendu. Appuie sur le micro, attends « J'écoute… », puis parle bien fort et près du téléphone.";
 function listen(){
   if(!micOk) return;
   const btn = document.getElementById("btnMic");
   try{
-    rec = new SR(); rec.lang="it-IT"; rec.interimResults=false; rec.maxAlternatives=3;
-    btn.classList.add("listening"); btn.textContent="🎤 J'écoute…"; mood("listen",0); bubble("Ti ascolto…",8000);
-    rec.onresult = ev=>{
-      const alts=[...ev.results[0]].map(r=>r.transcript);
-      const best=Math.max(...alts.map(t=>similarity(t,PHRASES[cur].it)));
-      if(best>=0.75){ showFb("ok","Perfetto ! J'ai entendu « "+alts[0]+" »"); cheer(); setTimeout(()=>answer(true),1200); }
-      else { diffFb($("fb"),"ko","J'ai entendu « "+alts[0]+" ». En rouge, les mots à reprendre :",PHRASES[cur].it,alts); comfort(); setTimeout(()=>say(PHRASES[cur].it,0.8),900); }
-    };
-    rec.onerror = ()=>{ micOk=false; document.getElementById("btnMic").classList.add("hidden");
-      showFb("info","Le micro n'est pas disponible ici : dites la phrase à voix haute, puis jugez-vous avec les boutons."); };
-    rec.onend = ()=>{ btn.classList.remove("listening"); btn.textContent="🎤 Je le dis"; av.classList.remove("av-listen"); const b=$("avSay"); if(b.textContent==="Ti ascolto…") b.classList.remove("on"); };
-    rec.start();
+    micListen(btn, "🎤 Je le dis",
+      alts=>{
+        const best=Math.max(...alts.map(t=>similarity(t,PHRASES[cur].it)));
+        if(best>=0.75){ showFb("ok","Perfetto ! J'ai entendu « "+alts[0]+" »"); cheer(); setTimeout(()=>answer(true),1200); }
+        else { diffFb($("fb"),"ko","J'ai entendu « "+alts[0]+" ». En rouge, les mots à reprendre :",PHRASES[cur].it,alts); comfort(); setTimeout(()=>say(PHRASES[cur].it,0.8),900); }
+      },
+      ()=>showFb("info",SILENCE_MSG),
+      ()=>{ micOk=false; btn.classList.add("hidden");
+        showFb("info","Safari n'a pas le droit d'utiliser le micro : Réglages › Safari › Microphone › Autoriser, et Réglages › Général › Clavier › Activer la dictée. En attendant, dites la phrase à voix haute puis jugez-vous avec les boutons."); });
   }catch(e){ micOk=false; btn.classList.add("hidden"); }
 }
 
@@ -1084,19 +1100,17 @@ function rpFb(kind,txt){ const f=$("rpFb"); f.className="feedback "+kind; f.text
 function rpListen(){
   if(!rp||!micOk) return; const m=rp.d.turns[rp.k].me, btn=$("rpMic");
   try{
-    const r=new SR(); r.lang="it-IT"; r.interimResults=false; r.maxAlternatives=3;
-    btn.classList.add("listening"); btn.textContent="🎤 J'écoute…"; mood("listen",0); bubble("Ti ascolto…",8000);
-    r.onresult=ev=>{
-      const alts=[...ev.results[0]].map(x=>x.transcript), targets=[m.it,...(m.alt||[])];
-      const best=Math.max(...alts.flatMap(a=>targets.map(t=>similarity(a,t))));
-      if(best>=0.68){ diffFb($("rpFb"),"ok","Perfetto ! J'ai entendu « "+alts[0]+" »",m.it,alts); rpSuccess(); }
-      else { rp.tries++; comfort(); diffFb($("rpFb"),"ko","J'ai entendu « "+alts[0]+" ». La bonne réplique, en rouge les mots à reprendre :",m.it,alts);
-        say("Come, scusi?",1,()=>say(m.it,0.8)); $("rpOk").classList.remove("hidden"); if(rp.tries>=2 && !rp.helped){ rp.helped=true; $("rpAns").innerHTML=`<div class="phon">Prononciation : ${esc(m.ph)}</div>`; $("rpAns").classList.remove("hidden"); } }
-    };
-    r.onerror=()=>{ micOk=false; btn.classList.add("hidden"); $("rpOk").classList.remove("hidden");
-      rpFb("info","Le micro n'est pas disponible ici : dis ta réplique à voix haute, puis appuie sur « Je l'ai dit »."); };
-    r.onend=()=>{ btn.classList.remove("listening"); btn.textContent="🎤 Je réponds"; av.classList.remove("av-listen"); const b=$("avSay"); if(b.textContent==="Ti ascolto…") b.classList.remove("on"); };
-    r.start();
+    micListen(btn, "🎤 Je réponds",
+      alts=>{
+        const targets=[m.it,...(m.alt||[])];
+        const best=Math.max(...alts.flatMap(a=>targets.map(t=>similarity(a,t))));
+        if(best>=0.68){ diffFb($("rpFb"),"ok","Perfetto ! J'ai entendu « "+alts[0]+" »",m.it,alts); rpSuccess(); }
+        else { rp.tries++; comfort(); diffFb($("rpFb"),"ko","J'ai entendu « "+alts[0]+" ». La bonne réplique, en rouge les mots à reprendre :",m.it,alts);
+          say("Come, scusi?",1,()=>say(m.it,0.8)); $("rpOk").classList.remove("hidden"); if(rp.tries>=2 && !rp.helped){ rp.helped=true; $("rpAns").innerHTML=`<div class="phon">Prononciation : ${esc(m.ph)}</div>`; $("rpAns").classList.remove("hidden"); } }
+      },
+      ()=>{ rpFb("info",SILENCE_MSG); $("rpOk").classList.remove("hidden"); },
+      ()=>{ micOk=false; btn.classList.add("hidden"); $("rpOk").classList.remove("hidden");
+        rpFb("info","Safari n'a pas le droit d'utiliser le micro : Réglages › Safari › Microphone › Autoriser, et Réglages › Général › Clavier › Activer la dictée. En attendant, dis ta réplique à voix haute puis appuie sur « Je l'ai dit »."); });
   }catch(e){ micOk=false; btn.classList.add("hidden"); $("rpOk").classList.remove("hidden"); }
 }
 function rpSuccess(){
