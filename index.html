@@ -126,6 +126,17 @@
   .rp-ans{margin-top:10px}.rp-ans .rp-it{font-family:Fraunces,serif;font-size:22px;font-weight:700}
   .rp-work{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
   .rp-work button{min-height:auto;padding:6px 10px;font-size:15px}
+  .st-text{margin-top:16px;display:flex;flex-direction:column;gap:4px}
+  .st-line{margin:0;padding:8px 10px;border-radius:12px;cursor:pointer;transition:background .2s}
+  .st-line:hover{background:#f3ebdd}
+  .st-line.on{background:var(--laguna-soft)}
+  .st-it{display:block;font-family:Fraunces,serif;font-size:21px;font-weight:600;line-height:1.3}
+  .st-fr{display:block;font-size:15px;color:var(--muted);margin-top:2px}
+  .st-quiz{margin-top:18px;padding:16px;border:2px dashed var(--terra);border-radius:16px}
+  .st-q{font-family:Fraunces,serif;font-size:22px;font-weight:700;margin-top:4px}
+  .st-opt{flex:1 1 100%;text-align:left}
+  .st-opt.st-good{background:var(--ok);color:#fff}
+  .st-opt.st-bad{background:var(--terra-soft);color:var(--terra)}
   @media (prefers-reduced-motion:reduce){#gHead,#gBody,#gHand,#sparkles path{animation:none!important}.confetti{display:none}}
   @media (max-width:560px){.avatar{align-self:center;margin-top:14px}}
   @media (max-width:560px){
@@ -242,6 +253,28 @@
         <div class="row" style="justify-content:center"><button class="b-pri" id="rpReplay">Rejouer le dialogue</button> <button class="b-sec" id="rpHome">Changer de module</button></div>
       </div>
     </div>
+    <div id="stBox" class="hidden">
+      <div class="mode" id="stLevel" style="margin-top:18px"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="b-pri" id="stPlay">🔊 Écouter l'histoire</button>
+        <button class="b-sec" id="stSlow">🐢 Lentement</button>
+        <button class="b-sec" id="stFr">🇫🇷 Tout traduire</button>
+      </div>
+      <div id="stText" class="st-text"></div>
+      <div class="row"><button class="b-ok" id="stQuizBtn">✅ J'ai compris : petit quiz</button></div>
+      <div id="stQuiz" class="st-quiz hidden">
+        <div class="mode" id="stQnum"></div>
+        <div class="st-q" id="stQ"></div>
+        <div class="fr hidden" id="stQfr"></div>
+        <div class="row" id="stOpts"></div>
+        <div id="stQfb" class="feedback hidden"></div>
+      </div>
+      <div id="stEnd" class="start hidden">
+        <div class="it" id="stHead">Ben fatto!</div>
+        <p id="stScore"></p>
+        <div class="row" style="justify-content:center"><button class="b-pri" id="stNext">Histoire suivante ▶︎</button> <button class="b-sec" id="stReplay">Relire</button> <button class="b-sec" id="stHome">Changer de module</button></div>
+      </div>
+    </div>
   </div>
 
   <div class="list">
@@ -257,6 +290,316 @@
 
 <script>
 const SCENES = [
+ {id:"freq1", group:"Mots fréquents · méthode 1 + 2", title:"Fréquents 1 · les mots-clés", sub:"mots fréquents · 1 à 30 · le noyau de la langue", hello:"Le parole più usate!", phrases:[
+  {it:"io sono", fr:"je suis (essere = être)", ph:"I-o SO-no"},
+  {it:"È buono.", fr:"C'est bon. (è = est)", ph:"è BOUO-no"},
+  {it:"Ho fame.", fr:"J'ai faim. (ho = j'ai)", ph:"o FA-mé"},
+  {it:"C'è un bar?", fr:"Il y a un bar ? (c'è = il y a)", ph:"tchè oune BAR"},
+  {it:"Non lo so.", fr:"Je ne sais pas. (non = ne… pas)", ph:"none lo SO"},
+  {it:"sì, no", fr:"oui, non", ph:"si, no"},
+  {it:"grazie, prego", fr:"merci, je vous en prie", ph:"GRA-tsié, PRÈ-go"},
+  {it:"il caffè, la pizza", fr:"le café, la pizza (il, la = le, la)", ph:"il kaf-FÈ, la PIT-tsa"},
+  {it:"un tè, una birra", fr:"un thé, une bière (un, una = un, une)", ph:"oune TÈ, OU-na BIR-ra"},
+  {it:"di Venezia", fr:"de Venise (di = de)", ph:"di vé-NÉ-tsia"},
+  {it:"a Roma", fr:"à Rome (a = à)", ph:"a RO-ma"},
+  {it:"in Italia", fr:"en Italie (in = en, dans)", ph:"ine i-TA-lia"},
+  {it:"con latte", fr:"avec du lait (con = avec)", ph:"kone LAT-té"},
+  {it:"per te", fr:"pour toi (per = pour)", ph:"pèr té"},
+  {it:"pane e vino", fr:"du pain et du vin (e = et)", ph:"PA-né é VI-no"},
+  {it:"piccolo ma buono", fr:"petit mais bon (ma = mais)", ph:"PIK-ko-lo ma BOUO-no"},
+  {it:"Che cos'è?", fr:"Qu'est-ce que c'est ?", ph:"ké ko-ZÈ"},
+  {it:"questo", fr:"ceci, ce…-ci", ph:"KOUÈS-to"},
+  {it:"quello", fr:"cela, ce…-là", ph:"KOUÈL-lo"},
+  {it:"molto bene", fr:"très bien (molto = très, beaucoup)", ph:"MOL-to BÈ-né"},
+  {it:"Dove?", fr:"Où ?", ph:"DO-vé"},
+  {it:"Quanto?", fr:"Combien ?", ph:"KOUANE-to"},
+  {it:"Quando?", fr:"Quand ?", ph:"KOUANE-do"},
+  {it:"Come?", fr:"Comment ?", ph:"KO-mé"},
+  {it:"Perché?", fr:"Pourquoi ? / parce que", ph:"pèr-KÉ"},
+  {it:"qui, lì", fr:"ici, là", ph:"koui, li"},
+  {it:"oggi", fr:"aujourd'hui", ph:"OD-dji"},
+  {it:"adesso", fr:"maintenant", ph:"a-DÈS-so"},
+  {it:"anche io", fr:"moi aussi (anche = aussi)", ph:"ANE-ké I-o"},
+  {it:"tutto", fr:"tout", ph:"TOUT-to"}]},
+ {id:"freq2", group:"Mots fréquents · méthode 1 + 2", title:"Fréquents 2 · je fais, je vais", sub:"mots fréquents · 31 à 60 · les verbes du quotidien", hello:"Vado, faccio, prendo!", phrases:[
+  {it:"vado", fr:"je vais (andare)", ph:"VA-do"},
+  {it:"vorrei", fr:"je voudrais", ph:"vor-RÈ-i"},
+  {it:"voglio", fr:"je veux", ph:"VO-lio"},
+  {it:"posso", fr:"je peux", ph:"POS-so"},
+  {it:"devo", fr:"je dois", ph:"DÉ-vo"},
+  {it:"faccio", fr:"je fais (fare)", ph:"FAT-tcho"},
+  {it:"dico", fr:"je dis (dire)", ph:"DI-ko"},
+  {it:"vedo", fr:"je vois (vedere)", ph:"VÉ-do"},
+  {it:"lo so", fr:"je le sais (sapere)", ph:"lo SO"},
+  {it:"capisco", fr:"je comprends", ph:"ka-PIS-ko"},
+  {it:"parlo", fr:"je parle", ph:"PAR-lo"},
+  {it:"prendo", fr:"je prends", ph:"PRÈN-do"},
+  {it:"mangio", fr:"je mange", ph:"MANE-djo"},
+  {it:"bevo", fr:"je bois", ph:"BÉ-vo"},
+  {it:"vengo", fr:"je viens", ph:"VÈN-go"},
+  {it:"sto bene", fr:"je vais bien (stare)", ph:"sto BÈ-né"},
+  {it:"Mi dà…?", fr:"Vous me donnez… ? (dare = donner)", ph:"mi DA"},
+  {it:"cerco", fr:"je cherche", ph:"TCHÉR-ko"},
+  {it:"trovo", fr:"je trouve", ph:"TRO-vo"},
+  {it:"compro", fr:"j'achète", ph:"KOM-pro"},
+  {it:"pago", fr:"je paie", ph:"PA-go"},
+  {it:"aspetto", fr:"j'attends", ph:"as-PÈT-to"},
+  {it:"penso", fr:"je pense", ph:"PÈN-so"},
+  {it:"conosco", fr:"je connais", ph:"ko-NOS-ko"},
+  {it:"abito in Francia", fr:"j'habite en France", ph:"A-bi-to ine FRANE-tcha"},
+  {it:"lavoro", fr:"je travaille", ph:"la-VO-ro"},
+  {it:"Amo Venezia.", fr:"J'adore Venise.", ph:"A-mo vé-NÉ-tsia"},
+  {it:"cucino", fr:"je cuisine", ph:"kou-TCHI-no"},
+  {it:"arrivo", fr:"j'arrive", ph:"ar-RI-vo"},
+  {it:"parto", fr:"je pars", ph:"PAR-to"}]},
+ {id:"freq3", group:"Mots fréquents · méthode 1 + 2", title:"Fréquents 3 · qui, quoi, un peu", sub:"mots fréquents · 61 à 90 · personnes et petits mots", hello:"Io, tu, noi…", phrases:[
+  {it:"io, tu", fr:"je / moi, tu / toi", ph:"I-o, tou"},
+  {it:"lui, lei", fr:"il, elle (Lei = vous de politesse)", ph:"LOU-i, LÈ-i"},
+  {it:"noi, voi", fr:"nous, vous", ph:"NO-i, VO-i"},
+  {it:"loro", fr:"ils, elles", ph:"LO-ro"},
+  {it:"mi chiamo", fr:"je m'appelle", ph:"mi KIA-mo"},
+  {it:"il mio, la mia", fr:"mon, ma", ph:"il MI-o, la MI-a"},
+  {it:"il tuo, la tua", fr:"ton, ta", ph:"il TOU-o, la TOU-a"},
+  {it:"il suo, la sua", fr:"son, sa / votre (politesse)", ph:"il SOU-o, la SOU-a"},
+  {it:"Chi?", fr:"Qui ?", ph:"ki"},
+  {it:"che cosa", fr:"que, quoi", ph:"ké KO-za"},
+  {it:"Quale?", fr:"Lequel ? Quel ?", ph:"KOUA-lé"},
+  {it:"un po'", fr:"un peu", ph:"oune PO"},
+  {it:"troppo", fr:"trop", ph:"TROP-po"},
+  {it:"poco", fr:"peu", ph:"PO-ko"},
+  {it:"più, meno", fr:"plus, moins", ph:"piou, MÉ-no"},
+  {it:"ancora", fr:"encore", ph:"ane-KO-ra"},
+  {it:"già", fr:"déjà", ph:"dja"},
+  {it:"sempre", fr:"toujours", ph:"SÈM-pré"},
+  {it:"mai", fr:"jamais", ph:"MA-i"},
+  {it:"poi", fr:"puis, ensuite", ph:"PO-i"},
+  {it:"prima, dopo", fr:"avant, après", ph:"PRI-ma, DO-po"},
+  {it:"subito", fr:"tout de suite", ph:"SOU-bi-to"},
+  {it:"forse", fr:"peut-être", ph:"FOR-sé"},
+  {it:"allora", fr:"alors", ph:"al-LO-ra"},
+  {it:"però", fr:"mais, pourtant", ph:"pé-RO"},
+  {it:"tè o caffè?", fr:"thé ou café ? (o = ou)", ph:"tè o kaf-FÈ"},
+  {it:"se vuoi", fr:"si tu veux (se = si)", ph:"sé VOUO-i"},
+  {it:"bene, male", fr:"bien, mal", ph:"BÈ-né, MA-lé"},
+  {it:"così", fr:"ainsi, comme ça", ph:"ko-ZI"},
+  {it:"insieme", fr:"ensemble", ph:"ine-SIÈ-mé"}]},
+ {id:"freq4", group:"Mots fréquents · méthode 1 + 2", title:"Fréquents 4 · le temps", sub:"mots fréquents · 91 à 120 · quand, la météo", hello:"Oggi, domani, ieri…", phrases:[
+  {it:"ieri", fr:"hier", ph:"IÈ-ri"},
+  {it:"domani", fr:"demain", ph:"do-MA-ni"},
+  {it:"stamattina", fr:"ce matin", ph:"sta-mat-TI-na"},
+  {it:"stasera", fr:"ce soir", ph:"sta-SÉ-ra"},
+  {it:"la mattina", fr:"le matin", ph:"la mat-TI-na"},
+  {it:"il pomeriggio", fr:"l'après-midi", ph:"il po-mé-RID-djo"},
+  {it:"la sera", fr:"le soir", ph:"la SÉ-ra"},
+  {it:"la notte", fr:"la nuit", ph:"la NOT-té"},
+  {it:"il giorno", fr:"le jour", ph:"il DJOR-no"},
+  {it:"la settimana", fr:"la semaine", ph:"la sèt-ti-MA-na"},
+  {it:"il mese", fr:"le mois", ph:"il MÉ-zé"},
+  {it:"l'anno", fr:"l'année", ph:"LANE-no"},
+  {it:"l'ora", fr:"l'heure", ph:"LO-ra"},
+  {it:"il minuto", fr:"la minute", ph:"il mi-NOU-to"},
+  {it:"il tempo", fr:"le temps", ph:"il TÈM-po"},
+  {it:"presto", fr:"tôt, vite", ph:"PRÈS-to"},
+  {it:"tardi", fr:"tard", ph:"TAR-di"},
+  {it:"A che ora?", fr:"À quelle heure ?", ph:"a ké O-ra"},
+  {it:"il fine settimana", fr:"le week-end", ph:"il FI-né sèt-ti-MA-na"},
+  {it:"di solito", fr:"d'habitude", ph:"di SO-li-to"},
+  {it:"a volte", fr:"parfois", ph:"a VOL-té"},
+  {it:"ogni giorno", fr:"chaque jour", ph:"O-gni DJOR-no"},
+  {it:"la prossima volta", fr:"la prochaine fois", ph:"la PROS-si-ma VOL-ta"},
+  {it:"una volta", fr:"une fois", ph:"OU-na VOL-ta"},
+  {it:"Fa caldo.", fr:"Il fait chaud.", ph:"fa KAL-do"},
+  {it:"Fa freddo.", fr:"Il fait froid.", ph:"fa FRÉD-do"},
+  {it:"Piove.", fr:"Il pleut.", ph:"PIO-vé"},
+  {it:"C'è il sole.", fr:"Il y a du soleil.", ph:"tchè il SO-lé"},
+  {it:"l'estate, l'inverno", fr:"l'été, l'hiver", ph:"lès-TA-té, line-VÈR-no"},
+  {it:"la primavera, l'autunno", fr:"le printemps, l'automne", ph:"la pri-ma-VÈ-ra, laou-TOUN-no"}]},
+ {id:"freq5", group:"Mots fréquents · méthode 1 + 2", title:"Fréquents 5 · la ville", sub:"mots fréquents · 121 à 150 · lieux et directions", hello:"Andiamo in città!", phrases:[
+  {it:"la casa", fr:"la maison", ph:"la KA-za"},
+  {it:"la città", fr:"la ville", ph:"la tchit-TA"},
+  {it:"la strada", fr:"la rue, la route", ph:"la STRA-da"},
+  {it:"la piazza", fr:"la place", ph:"la PIAT-tsa"},
+  {it:"il ponte", fr:"le pont", ph:"il PONE-té"},
+  {it:"il canale", fr:"le canal", ph:"il ka-NA-lé"},
+  {it:"la chiesa", fr:"l'église", ph:"la KIÈ-za"},
+  {it:"il negozio", fr:"le magasin", ph:"il né-GO-tsio"},
+  {it:"il mercato", fr:"le marché", ph:"il mèr-KA-to"},
+  {it:"il ristorante", fr:"le restaurant", ph:"il ris-to-RANE-té"},
+  {it:"l'albergo", fr:"l'hôtel", ph:"lal-BÈR-go"},
+  {it:"la stazione", fr:"la gare", ph:"la sta-TSIO-né"},
+  {it:"l'aeroporto", fr:"l'aéroport", ph:"la-é-ro-POR-to"},
+  {it:"il bagno", fr:"les toilettes, la salle de bain", ph:"il BA-gno"},
+  {it:"la camera", fr:"la chambre", ph:"la KA-mé-ra"},
+  {it:"la porta", fr:"la porte", ph:"la POR-ta"},
+  {it:"l'acqua", fr:"l'eau", ph:"LAK-koua"},
+  {it:"il biglietto", fr:"le billet", ph:"il bi-LIÈT-to"},
+  {it:"il treno", fr:"le train", ph:"il TRÈ-no"},
+  {it:"la barca", fr:"le bateau", ph:"la BAR-ka"},
+  {it:"a piedi", fr:"à pied", ph:"a PIÈ-di"},
+  {it:"a destra", fr:"à droite", ph:"a DÈS-tra"},
+  {it:"a sinistra", fr:"à gauche", ph:"a si-NIS-tra"},
+  {it:"dritto", fr:"tout droit", ph:"DRIT-to"},
+  {it:"vicino", fr:"près", ph:"vi-TCHI-no"},
+  {it:"lontano", fr:"loin", ph:"lone-TA-no"},
+  {it:"davanti", fr:"devant", ph:"da-VANE-ti"},
+  {it:"dietro", fr:"derrière", ph:"DIÈ-tro"},
+  {it:"sopra, sotto", fr:"dessus, dessous", ph:"SO-pra, SOT-to"},
+  {it:"dentro, fuori", fr:"dedans, dehors", ph:"DÈN-tro, FOUO-ri"}]},
+ {id:"freq6", group:"Mots fréquents · méthode 1 + 2", title:"Fréquents 6 · cuisine et marché", sub:"mots fréquents · 151 à 180 · à table", hello:"In cucina!", phrases:[
+  {it:"il pane", fr:"le pain", ph:"il PA-né"},
+  {it:"il vino", fr:"le vin", ph:"il VI-no"},
+  {it:"la carne", fr:"la viande", ph:"la KAR-né"},
+  {it:"il pesce", fr:"le poisson", ph:"il PÉ-ché"},
+  {it:"la verdura", fr:"les légumes", ph:"la vèr-DOU-ra"},
+  {it:"la frutta", fr:"les fruits", ph:"la FROUT-ta"},
+  {it:"il formaggio", fr:"le fromage", ph:"il for-MAD-djo"},
+  {it:"l'olio", fr:"l'huile", ph:"LO-lio"},
+  {it:"il sale", fr:"le sel", ph:"il SA-lé"},
+  {it:"il pepe", fr:"le poivre", ph:"il PÉ-pé"},
+  {it:"lo zucchero", fr:"le sucre", ph:"lo DZOUK-ké-ro"},
+  {it:"il burro", fr:"le beurre", ph:"il BOUR-ro"},
+  {it:"l'uovo, le uova", fr:"l'œuf, les œufs", ph:"LOUO-vo, lé OUO-va"},
+  {it:"la farina", fr:"la farine", ph:"la fa-RI-na"},
+  {it:"il pomodoro", fr:"la tomate", ph:"il po-mo-DO-ro"},
+  {it:"l'aglio", fr:"l'ail", ph:"LA-lio"},
+  {it:"la cipolla", fr:"l'oignon", ph:"la tchi-POL-la"},
+  {it:"il basilico", fr:"le basilic", ph:"il ba-ZI-li-ko"},
+  {it:"il limone", fr:"le citron", ph:"il li-MO-né"},
+  {it:"un chilo di", fr:"un kilo de", ph:"oune KI-lo di"},
+  {it:"un etto", fr:"cent grammes", ph:"oune ÈT-to"},
+  {it:"fresco", fr:"frais", ph:"FRÈS-ko"},
+  {it:"buono", fr:"bon", ph:"BOUO-no"},
+  {it:"caldo, freddo", fr:"chaud, froid", ph:"KAL-do, FRÉD-do"},
+  {it:"dolce", fr:"sucré, doux / le dessert", ph:"DOL-tché"},
+  {it:"la colazione", fr:"le petit-déjeuner", ph:"la ko-la-TSIO-né"},
+  {it:"il pranzo", fr:"le déjeuner", ph:"il PRANE-dzo"},
+  {it:"la cena", fr:"le dîner", ph:"la TCHÉ-na"},
+  {it:"cuocere", fr:"cuire", ph:"KOUO-tché-ré"},
+  {it:"tagliare", fr:"couper", ph:"ta-LIA-ré"}]},
+ {id:"freq7", group:"Mots fréquents · méthode 1 + 2", title:"Fréquents 7 · décrire", sub:"mots fréquents · 181 à 210 · les adjectifs courants", hello:"Bello, buono, grande!", phrases:[
+  {it:"grande, piccolo", fr:"grand, petit", ph:"GRANE-dé, PIK-ko-lo"},
+  {it:"bello", fr:"beau", ph:"BÈL-lo"},
+  {it:"brutto", fr:"laid, moche", ph:"BROUT-to"},
+  {it:"nuovo", fr:"nouveau, neuf", ph:"NOUO-vo"},
+  {it:"vecchio", fr:"vieux", ph:"VÈK-kio"},
+  {it:"giovane", fr:"jeune", ph:"DJO-va-né"},
+  {it:"lungo, corto", fr:"long, court", ph:"LOUN-go, KOR-to"},
+  {it:"facile", fr:"facile", ph:"FA-tchi-lé"},
+  {it:"difficile", fr:"difficile", ph:"dif-FI-tchi-lé"},
+  {it:"caro", fr:"cher", ph:"KA-ro"},
+  {it:"economico", fr:"bon marché", ph:"é-ko-NO-mi-ko"},
+  {it:"aperto, chiuso", fr:"ouvert, fermé", ph:"a-PÈR-to, KIOU-zo"},
+  {it:"libero", fr:"libre", ph:"LI-bé-ro"},
+  {it:"pieno", fr:"plein, complet", ph:"PIÈ-no"},
+  {it:"vuoto", fr:"vide", ph:"VOUO-to"},
+  {it:"pronto", fr:"prêt / allô (au téléphone)", ph:"PRONE-to"},
+  {it:"stanco", fr:"fatigué", ph:"STANE-ko"},
+  {it:"contento", fr:"content", ph:"kone-TÈN-to"},
+  {it:"giusto", fr:"juste, correct", ph:"DJOUS-to"},
+  {it:"sbagliato", fr:"faux, erroné", ph:"zba-LIA-to"},
+  {it:"importante", fr:"important", ph:"im-por-TANE-té"},
+  {it:"tranquillo", fr:"calme, tranquille", ph:"trane-KOUIL-lo"},
+  {it:"veloce", fr:"rapide", ph:"vé-LO-tché"},
+  {it:"lento", fr:"lent", ph:"LÈN-to"},
+  {it:"primo, ultimo", fr:"premier, dernier", ph:"PRI-mo, OUL-ti-mo"},
+  {it:"stesso", fr:"même", ph:"STÈS-so"},
+  {it:"altro", fr:"autre", ph:"AL-tro"},
+  {it:"vero", fr:"vrai", ph:"VÉ-ro"},
+  {it:"rosso, bianco", fr:"rouge, blanc", ph:"ROS-so, BIANE-ko"},
+  {it:"nero, verde", fr:"noir, vert", ph:"NÉ-ro, VÈR-dé"}]},
+ {id:"freq8", group:"Mots fréquents · méthode 1 + 2", title:"Fréquents 8 · les gens et les choses", sub:"mots fréquents · 211 à 240 · vie quotidienne", hello:"La gente, la vita!", phrases:[
+  {it:"l'uomo, la donna", fr:"l'homme, la femme", ph:"LOUO-mo, la DON-na"},
+  {it:"il bambino", fr:"l'enfant (garçon)", ph:"il bam-BI-no"},
+  {it:"la famiglia", fr:"la famille", ph:"la fa-MI-lia"},
+  {it:"mia moglie", fr:"ma femme (mon épouse)", ph:"MI-a MO-lié"},
+  {it:"mia figlia", fr:"ma fille", ph:"MI-a FI-lia"},
+  {it:"l'amico", fr:"l'ami", ph:"la-MI-ko"},
+  {it:"il signore, la signora", fr:"monsieur, madame", ph:"il si-GNO-ré, la si-GNO-ra"},
+  {it:"la gente", fr:"les gens", ph:"la DJÈN-té"},
+  {it:"il lavoro", fr:"le travail", ph:"il la-VO-ro"},
+  {it:"i soldi", fr:"l'argent", ph:"i SOL-di"},
+  {it:"il prezzo", fr:"le prix", ph:"il PRÈT-tso"},
+  {it:"il conto", fr:"l'addition", ph:"il KONE-to"},
+  {it:"la carta", fr:"la carte (bancaire), le papier", ph:"la KAR-ta"},
+  {it:"il telefono", fr:"le téléphone", ph:"il té-LÈ-fo-no"},
+  {it:"la cosa", fr:"la chose", ph:"la KO-za"},
+  {it:"il nome", fr:"le nom, le prénom", ph:"il NO-mé"},
+  {it:"la parola", fr:"le mot", ph:"la pa-RO-la"},
+  {it:"la lingua", fr:"la langue", ph:"la LINE-goua"},
+  {it:"la domanda", fr:"la question", ph:"la do-MANE-da"},
+  {it:"la risposta", fr:"la réponse", ph:"la ris-POS-ta"},
+  {it:"il problema", fr:"le problème", ph:"il pro-BLÈ-ma"},
+  {it:"la vita", fr:"la vie", ph:"la VI-ta"},
+  {it:"il viaggio", fr:"le voyage", ph:"il VIAD-djo"},
+  {it:"la vacanza", fr:"les vacances", ph:"la va-KANE-tsa"},
+  {it:"il libro", fr:"le livre", ph:"il LI-bro"},
+  {it:"la musica", fr:"la musique", ph:"la MOU-zi-ka"},
+  {it:"il film", fr:"le film", ph:"il FILM"},
+  {it:"la macchina", fr:"la voiture", ph:"la MAK-ki-na"},
+  {it:"l'aereo", fr:"l'avion", ph:"la-È-ré-o"},
+  {it:"il medico", fr:"le médecin", ph:"il MÈ-di-ko"}]},
+ {id:"freq9", group:"Mots fréquents · méthode 1 + 2", title:"Fréquents 9 · les formules", sub:"mots fréquents · 241 à 270 · conversation", hello:"Piacere!", phrases:[
+  {it:"Buongiorno!", fr:"Bonjour !", ph:"bouone-DJOR-no"},
+  {it:"Buonasera!", fr:"Bonsoir !", ph:"bouo-na-SÉ-ra"},
+  {it:"Ciao!", fr:"Salut ! (bonjour ou au revoir)", ph:"TCHA-o"},
+  {it:"Arrivederci!", fr:"Au revoir !", ph:"ar-ri-vé-DÈR-tchi"},
+  {it:"Per favore.", fr:"S'il vous plaît.", ph:"pèr fa-VO-ré"},
+  {it:"Scusi.", fr:"Excusez-moi.", ph:"SKOU-zi"},
+  {it:"Mi dispiace.", fr:"Je suis désolé.", ph:"mi dis-PIA-tché"},
+  {it:"Va bene.", fr:"D'accord.", ph:"va BÈ-né"},
+  {it:"Certo!", fr:"Bien sûr !", ph:"TCHÈR-to"},
+  {it:"Come sta?", fr:"Comment allez-vous ?", ph:"KO-mé STA"},
+  {it:"Bene, grazie. E Lei?", fr:"Bien, merci. Et vous ?", ph:"BÈ-né, GRA-tsié. é LÈ-i"},
+  {it:"Piacere!", fr:"Enchanté !", ph:"pia-TCHÉ-ré"},
+  {it:"Non capisco.", fr:"Je ne comprends pas.", ph:"none ka-PIS-ko"},
+  {it:"Può ripetere?", fr:"Vous pouvez répéter ?", ph:"pou-O ri-PÈ-té-ré"},
+  {it:"Più piano, per favore.", fr:"Plus lentement, s'il vous plaît.", ph:"piou PIA-no, pèr fa-VO-ré"},
+  {it:"Che cosa vuol dire?", fr:"Qu'est-ce que ça veut dire ?", ph:"ké KO-za vouol DI-ré"},
+  {it:"Come si dice?", fr:"Comment dit-on ?", ph:"KO-mé si DI-tché"},
+  {it:"Parla francese?", fr:"Vous parlez français ?", ph:"PAR-la frane-TCHÉ-zé"},
+  {it:"Parlo un po' d'italiano.", fr:"Je parle un peu italien.", ph:"PAR-lo oune PO di-ta-LIA-no"},
+  {it:"Quanto costa?", fr:"Combien ça coûte ?", ph:"KOUANE-to KOS-ta"},
+  {it:"Dov'è il bagno?", fr:"Où sont les toilettes ?", ph:"do-VÈ il BA-gno"},
+  {it:"Ho bisogno di aiuto.", fr:"J'ai besoin d'aide.", ph:"o bi-ZO-gno di a-YOU-to"},
+  {it:"Mi piace molto.", fr:"Ça me plaît beaucoup.", ph:"mi PIA-tché MOL-to"},
+  {it:"Non mi piace.", fr:"Ça ne me plaît pas.", ph:"none mi PIA-tché"},
+  {it:"Che bello!", fr:"Que c'est beau !", ph:"ké BÈL-lo"},
+  {it:"Buon appetito!", fr:"Bon appétit !", ph:"bouone ap-pé-TI-to"},
+  {it:"Salute!", fr:"Santé ! / À vos souhaits !", ph:"sa-LOU-té"},
+  {it:"Benissimo!", fr:"Très bien !", ph:"bé-NIS-si-mo"},
+  {it:"Nessun problema.", fr:"Pas de problème.", ph:"nès-SOUNE pro-BLÈ-ma"},
+  {it:"A presto!", fr:"À bientôt !", ph:"a PRÈS-to"}]},
+ {id:"freq10", group:"Mots fréquents · méthode 1 + 2", title:"Fréquents 10 · les verbes à l'infinitif", sub:"mots fréquents · 271 à 300 · après vorrei, posso, devo", hello:"Vorrei imparare!", phrases:[
+  {it:"essere", fr:"être", ph:"ÈS-sé-ré"},
+  {it:"avere", fr:"avoir", ph:"a-VÉ-ré"},
+  {it:"fare", fr:"faire", ph:"FA-ré"},
+  {it:"andare", fr:"aller", ph:"ane-DA-ré"},
+  {it:"venire", fr:"venir", ph:"vé-NI-ré"},
+  {it:"stare", fr:"être, rester", ph:"STA-ré"},
+  {it:"dire", fr:"dire", ph:"DI-ré"},
+  {it:"vedere", fr:"voir", ph:"vé-DÉ-ré"},
+  {it:"sapere", fr:"savoir", ph:"sa-PÉ-ré"},
+  {it:"potere", fr:"pouvoir", ph:"po-TÉ-ré"},
+  {it:"volere", fr:"vouloir", ph:"vo-LÉ-ré"},
+  {it:"dovere", fr:"devoir", ph:"do-VÉ-ré"},
+  {it:"dare", fr:"donner", ph:"DA-ré"},
+  {it:"prendere", fr:"prendre", ph:"PRÈN-dé-ré"},
+  {it:"mangiare", fr:"manger", ph:"mane-DJA-ré"},
+  {it:"bere", fr:"boire", ph:"BÉ-ré"},
+  {it:"parlare", fr:"parler", ph:"par-LA-ré"},
+  {it:"capire", fr:"comprendre", ph:"ka-PI-ré"},
+  {it:"sentire", fr:"entendre, sentir", ph:"sèn-TI-ré"},
+  {it:"guardare", fr:"regarder", ph:"gouar-DA-ré"},
+  {it:"comprare", fr:"acheter", ph:"kom-PRA-ré"},
+  {it:"pagare", fr:"payer", ph:"pa-GA-ré"},
+  {it:"chiedere", fr:"demander", ph:"KIÈ-dé-ré"},
+  {it:"aprire, chiudere", fr:"ouvrir, fermer", ph:"a-PRI-ré, KIOU-dé-ré"},
+  {it:"dormire", fr:"dormir", ph:"dor-MI-ré"},
+  {it:"uscire", fr:"sortir", ph:"ou-CHI-ré"},
+  {it:"tornare", fr:"revenir, rentrer", ph:"tor-NA-ré"},
+  {it:"vivere", fr:"vivre", ph:"VI-vé-ré"},
+  {it:"imparare", fr:"apprendre", ph:"im-pa-RA-ré"},
+  {it:"Vorrei imparare l'italiano.", fr:"Je voudrais apprendre l'italien.", ph:"vor-RÈ-i im-pa-RA-ré li-ta-LIA-no"}]},
  {id:"alfabeto", group:"Les bases", title:"L'alfabeto", sub:"bases · alphabet et prononciation", hello:"Impariamo l'alfabeto!", phrases:[
   {it:"A, B, C, D, E", fr:"Les lettres A à E", ph:"a, bi, tchi, di, é"},
   {it:"F, G, H, I, L", fr:"Les lettres F à L", ph:"ÈF-fé, dji, AK-ka, i, ÈL-lé"},
@@ -1238,11 +1581,16 @@ function renderPick(){
   }).join("");
   $("scenePick").innerHTML += `<div class="mode" style="flex-basis:100%;margin:10px 0 0">Jeux de rôle · avec la voix</div>` + DIALOGS.map((d,i)=>{
     const b=rpBest(d); return `<button class="pick" data-d="${i}">🎭 ${d.title}<small>${b==null?"à découvrir":"meilleur : "+b+" / "+rpMine(d)}</small></button>`; }).join("");
+  $("scenePick").innerHTML += `<div class="mode" style="flex-basis:100%;margin:10px 0 0">Petites histoires · écouter et comprendre</div>` + STORIES.map((s,i)=>{
+    const v=stInfo(s); return `<button class="pick" data-s="${i}">📖 ${s.title}<small>${s.level} · ${v.reads?"lue "+v.reads+" fois · quiz "+v.best+" / "+s.quiz.length:"à découvrir"}</small></button>`; }).join("");
+  [...$("scenePick").querySelectorAll("button[data-s]")].forEach(b=>b.onclick=()=>startStory(+b.dataset.s));
   [...$("scenePick").querySelectorAll("button[data-i]")].forEach(b=>b.onclick=()=>selectScene(+b.dataset.i));
   [...$("scenePick").querySelectorAll("button[data-d]")].forEach(b=>b.onclick=()=>startDialog(+b.dataset.d));
 }
 function home(){
   try{ speechSynthesis.cancel(); }catch(e){}
+  if(typeof st!=="undefined" && st){ st.playing=false; st=null; $("stBox").classList.add("hidden"); $("listTitle").textContent="Les formules du module";
+    $("hTitle").textContent=scene.title; $("hSub").textContent="Coach d'italien · "+scene.sub; document.title="Coach d'italien – "+scene.title; updateProgress(); }
   if(typeof rp!=="undefined" && rp){ rp=null; $("rpBox").classList.add("hidden"); $("listTitle").textContent="Les formules du module";
     $("hTitle").textContent=scene.title; $("hSub").textContent="Coach d'italien · "+scene.sub; document.title="Coach d'italien – "+scene.title; updateProgress(); }
   cur=null; $("cardBox").classList.add("hidden"); $("actions").classList.add("hidden"); $("done").classList.add("hidden");
@@ -1347,6 +1695,7 @@ function rpMine(d){ return d.turns.filter(t=>t.me).length; }
 function rpBest(d){ try{ const v=JSON.parse(localStorage.getItem("coach-it-"+d.id)); return v&&typeof v.best==="number"?v.best:null; }catch(e){ return null; } }
 function startDialog(i){
   const d=DIALOGS[i]; try{ speechSynthesis.cancel(); }catch(e){}
+  if(st){ st.playing=false; st=null; $("stBox").classList.add("hidden"); }
   rp={d,i,k:0,tries:0,helped:false,res:[]}; cur=null;
   ["startBox","startRow","actions","done","cardBox"].forEach(x=>$(x).classList.add("hidden"));
   $("rpBox").classList.remove("hidden"); $("rpEnd").classList.add("hidden"); $("rpPanel").classList.add("hidden"); $("rpLog").innerHTML="";
@@ -1419,6 +1768,238 @@ $("rpAgain").onclick=()=>{ if(rp&&rp.d.turns[rp.k]) say(rp.d.turns[rp.k].npc.it,
 $("rpReplay").onclick=()=>{ if(rp) startDialog(rp.i); };
 $("rpHome").onclick=()=>home();
 $("btnHome").onclick=home; $("btnScenes").onclick=home;
+/* ---------- Petites histoires (comprehensible input) ---------- */
+const STORIES = [
+ {id:"st-rialto", level:"A0", title:"Al mercato di Rialto", sub:"histoire 1 · A0 · au marché", lines:[
+  ["Sono a Venezia.","Je suis à Venise."],
+  ["Oggi è una bella giornata.","Aujourd'hui, c'est une belle journée."],
+  ["Vado al mercato di Rialto.","Je vais au marché du Rialto."],
+  ["Al mercato c'è molto pesce e c'è molta frutta.","Au marché, il y a beaucoup de poisson et beaucoup de fruits."],
+  ["Vorrei un chilo di pomodori.","Je voudrais un kilo de tomates."],
+  ["«Quanto costa?»","« Combien ça coûte ? »"],
+  ["«Tre euro.»","« Trois euros. »"],
+  ["«Va bene, grazie!»","« D'accord, merci ! »"],
+  ["Poi vado in un bar.","Ensuite, je vais dans un bar."],
+  ["Vorrei un caffè, per favore.","Je voudrais un café, s'il vous plaît."],
+  ["Il caffè è molto buono.","Le café est très bon."]],
+  quiz:[
+  {q:"Dov'è il mercato?", fr:"Où est le marché ?", o:["A Rialto.","A Roma.","Al Lido."], a:0},
+  {q:"Quanto costano i pomodori?", fr:"Combien coûtent les tomates ?", o:["Dieci euro.","Tre euro.","Un euro."], a:1},
+  {q:"Dove va dopo il mercato?", fr:"Où va-t-il après le marché ?", o:["In albergo.","In chiesa.","In un bar."], a:2}]},
+ {id:"st-bar", level:"A0", title:"Un caffè al bar", sub:"histoire 2 · A0 · le petit-déjeuner", lines:[
+  ["Sono le otto di mattina.","Il est huit heures du matin."],
+  ["Entro in un piccolo bar vicino al ponte.","J'entre dans un petit bar près du pont."],
+  ["Il barista si chiama Marco.","Le barman s'appelle Marco."],
+  ["«Buongiorno! Cosa prende?»","« Bonjour ! Qu'est-ce que vous prenez ? »"],
+  ["«Un cappuccino e un cornetto, per favore.»","« Un cappuccino et un croissant, s'il vous plaît. »"],
+  ["Il cornetto è caldo e molto buono.","Le croissant est chaud et très bon."],
+  ["In Italia il cappuccino si beve la mattina.","En Italie, le cappuccino se boit le matin."],
+  ["Dopo pranzo, gli italiani prendono un caffè.","Après le déjeuner, les Italiens prennent un expresso."],
+  ["Pago al banco.","Je paie au comptoir."],
+  ["«Grazie, Marco. A domani!»","« Merci, Marco. À demain ! »"]],
+  quiz:[
+  {q:"Come si chiama il barista?", fr:"Comment s'appelle le barman ?", o:["Luca.","Marco.","Paolo."], a:1},
+  {q:"Che cosa prende?", fr:"Qu'est-ce qu'il prend ?", o:["Un cappuccino e un cornetto.","Un tè e una pizza.","Un bicchiere di vino."], a:0},
+  {q:"Quando si beve il cappuccino?", fr:"Quand boit-on le cappuccino ?", o:["La sera.","A cena.","La mattina."], a:2}]},
+ {id:"st-lido", level:"A0", title:"In vaporetto al Lido", sub:"histoire 3 · A0 · en bateau", lines:[
+  ["Oggi vado al Lido.","Aujourd'hui, je vais au Lido."],
+  ["Il Lido è un'isola vicino a Venezia.","Le Lido est une île près de Venise."],
+  ["A Venezia non ci sono macchine.","À Venise, il n'y a pas de voitures."],
+  ["Per andare al Lido prendo il vaporetto.","Pour aller au Lido, je prends le vaporetto."],
+  ["Compro un biglietto alla fermata.","J'achète un billet à l'arrêt."],
+  ["Il biglietto è un po' caro.","Le billet est un peu cher."],
+  ["Sul vaporetto c'è molta gente.","Sur le vaporetto, il y a beaucoup de monde."],
+  ["Guardo l'acqua, le barche e le case colorate.","Je regarde l'eau, les bateaux et les maisons colorées."],
+  ["Dopo venti minuti arrivo al Lido.","Au bout de vingt minutes, j'arrive au Lido."],
+  ["Che bello!","Que c'est beau !"]],
+  quiz:[
+  {q:"Che cos'è il Lido?", fr:"Qu'est-ce que le Lido ?", o:["Un ristorante.","Un'isola.","Un ponte."], a:1},
+  {q:"Ci sono macchine a Venezia?", fr:"Y a-t-il des voitures à Venise ?", o:["Sì, molte.","No, non ci sono."], a:1},
+  {q:"Quanto dura il viaggio?", fr:"Combien de temps dure le trajet ?", o:["Venti minuti.","Due ore.","Cinque minuti."], a:0}]},
+ {id:"st-luca", level:"A0+", title:"Luca, il cuoco", sub:"histoire 4 · A0+ · un cuisinier vénitien", lines:[
+  ["Luca è un cuoco di Venezia.","Luca est un cuisinier de Venise."],
+  ["Lavora in un piccolo ristorante vicino a Rialto.","Il travaille dans un petit restaurant près du Rialto."],
+  ["Ogni mattina va al mercato.","Chaque matin, il va au marché."],
+  ["Compra il pesce fresco, la verdura e la frutta.","Il achète le poisson frais, les légumes et les fruits."],
+  ["Poi torna al ristorante e cucina.","Puis il retourne au restaurant et il cuisine."],
+  ["Il suo piatto preferito è il risotto al nero di seppia.","Son plat préféré est le risotto à l'encre de seiche."],
+  ["È un risotto nero, ma è buonissimo!","C'est un risotto noir, mais il est délicieux !"],
+  ["La sera il ristorante è sempre pieno.","Le soir, le restaurant est toujours plein."],
+  ["Luca è stanco, ma è contento.","Luca est fatigué, mais il est content."]],
+  quiz:[
+  {q:"Dove lavora Luca?", fr:"Où travaille Luca ?", o:["In un albergo.","Al mercato.","In un piccolo ristorante."], a:2},
+  {q:"Di che colore è il suo risotto?", fr:"De quelle couleur est son risotto ?", o:["Nero.","Rosso.","Bianco."], a:0},
+  {q:"Com'è Luca la sera?", fr:"Comment est Luca le soir ?", o:["Triste.","Stanco ma contento.","In vacanza."], a:1}]},
+ {id:"st-spaghetti", level:"A1", title:"Spaghetti al pomodoro", sub:"histoire 5 · A1 · une recette", lines:[
+  ["Oggi cucino gli spaghetti al pomodoro.","Aujourd'hui, je cuisine des spaghetti à la tomate."],
+  ["È una ricetta facile e molto italiana.","C'est une recette facile et très italienne."],
+  ["Prima metto l'olio in una padella.","D'abord, je mets l'huile dans une poêle."],
+  ["Poi aggiungo l'aglio e i pomodori.","Puis j'ajoute l'ail et les tomates."],
+  ["Il sugo cuoce per venti minuti.","La sauce cuit pendant vingt minutes."],
+  ["Intanto l'acqua bolle e metto il sale.","Pendant ce temps, l'eau bout et je mets le sel."],
+  ["Gli spaghetti cuociono per dieci minuti.","Les spaghetti cuisent dix minutes."],
+  ["Alla fine aggiungo il basilico fresco.","À la fin, j'ajoute le basilic frais."],
+  ["E il parmigiano? Sì, un po'!","Et le parmesan ? Oui, un peu !"],
+  ["Buon appetito!","Bon appétit !"]],
+  quiz:[
+  {q:"Cosa metto prima nella padella?", fr:"Que met-on d'abord dans la poêle ?", o:["Il basilico.","L'olio.","Il formaggio."], a:1},
+  {q:"Quanto cuoce il sugo?", fr:"Combien de temps cuit la sauce ?", o:["Venti minuti.","Due minuti.","Un'ora."], a:0},
+  {q:"Cosa aggiungo alla fine?", fr:"Qu'ajoute-t-on à la fin ?", o:["Lo zucchero.","Il vino.","Il basilico."], a:2}]},
+ {id:"st-perso", level:"A1", title:"Mi sono perso!", sub:"histoire 6 · A1 · retrouver son chemin", lines:[
+  ["Sono a Venezia da due giorni.","Je suis à Venise depuis deux jours."],
+  ["Le strade sono piccole e tutte uguali.","Les rues sont petites et toutes pareilles."],
+  ["Oggi non trovo il mio albergo!","Aujourd'hui, je ne trouve pas mon hôtel !"],
+  ["Chiedo a una signora: «Scusi, dov'è l'albergo Rialto?»","Je demande à une dame : « Excusez-moi, où est l'hôtel Rialto ? »"],
+  ["«Vada sempre dritto, poi giri a sinistra.»","« Allez tout droit, puis tournez à gauche. »"],
+  ["«Non ho capito. Può ripetere più piano?»","« Je n'ai pas compris. Vous pouvez répéter plus lentement ? »"],
+  ["La signora ripete e sorride.","La dame répète et sourit."],
+  ["Vado dritto, giro a sinistra…","Je vais tout droit, je tourne à gauche…"],
+  ["Ecco il mio albergo, dopo il ponte!","Voilà mon hôtel, après le pont !"],
+  ["A Venezia perdersi è normale.","À Venise, se perdre, c'est normal."]],
+  quiz:[
+  {q:"Che cosa non trova?", fr:"Qu'est-ce qu'il ne trouve pas ?", o:["Il suo albergo.","Il suo telefono.","Il ristorante."], a:0},
+  {q:"Sempre dritto, e poi?", fr:"Tout droit, et ensuite ?", o:["A destra.","A sinistra.","Indietro."], a:1},
+  {q:"Dov'è l'albergo?", fr:"Où est l'hôtel ?", o:["In piazza.","Alla stazione.","Dopo il ponte."], a:2}]},
+ {id:"st-bacaro", level:"A1", title:"Una sera al bacaro", sub:"histoire 7 · A1 · cicchetti et ombra", lines:[
+  ["La sera vado in un bacaro con un amico.","Le soir, je vais dans un bacaro avec un ami."],
+  ["Un bacaro è un piccolo bar veneziano.","Un bacaro est un petit bar vénitien."],
+  ["Qui si mangiano i cicchetti.","Ici, on mange des cicchetti."],
+  ["I cicchetti sono piccoli piatti, come le tapas.","Les cicchetti sont de petits plats, comme les tapas."],
+  ["Prendo un crostino con il baccalà mantecato.","Je prends un crostino à la crème de morue."],
+  ["Il mio amico prende le polpette.","Mon ami prend les boulettes."],
+  ["Beviamo un'ombra, cioè un bicchiere di vino.","Nous buvons une « ombra », c'est-à-dire un verre de vin."],
+  ["Mangiamo in piedi, fuori, vicino al canale.","Nous mangeons debout, dehors, près du canal."],
+  ["C'è molta gente e tutti parlano.","Il y a beaucoup de monde et tout le monde parle."],
+  ["È la vera Venezia!","C'est la vraie Venise !"]],
+  quiz:[
+  {q:"Che cos'è un bacaro?", fr:"Qu'est-ce qu'un bacaro ?", o:["Una barca.","Un piccolo bar veneziano.","Una chiesa."], a:1},
+  {q:"Che cos'è un'ombra?", fr:"Qu'est-ce qu'une « ombra » ?", o:["Un bicchiere di vino.","Un dolce.","Un caffè."], a:0},
+  {q:"Dove mangiano?", fr:"Où mangent-ils ?", o:["A casa.","In albergo.","In piedi, fuori."], a:2}]},
+ {id:"st-telefono", level:"A1", title:"Pronto, trattoria?", sub:"histoire 8 · A1 · réserver par téléphone", lines:[
+  ["«Pronto, Trattoria da Gino.»","« Allô, Trattoria chez Gino. »"],
+  ["«Buonasera. Vorrei prenotare un tavolo per stasera.»","« Bonsoir. Je voudrais réserver une table pour ce soir. »"],
+  ["«Per quante persone?»","« Pour combien de personnes ? »"],
+  ["«Per due persone, alle otto.»","« Pour deux personnes, à huit heures. »"],
+  ["«Mi dispiace, alle otto è tutto pieno. Alle nove va bene?»","« Désolé, à huit heures c'est complet. Neuf heures, ça vous va ? »"],
+  ["«Sì, alle nove va bene.»","« Oui, neuf heures, ça va. »"],
+  ["«A che nome?»","« À quel nom ? »"],
+  ["«Martin.»","« Martin. »"],
+  ["«Perfetto, signor Martin. A stasera!»","« Parfait, monsieur Martin. À ce soir ! »"],
+  ["«Grazie, arrivederci!»","« Merci, au revoir ! »"]],
+  quiz:[
+  {q:"Per quante persone è il tavolo?", fr:"La table est pour combien de personnes ?", o:["Una.","Due.","Quattro."], a:1},
+  {q:"A che ora mangiano?", fr:"À quelle heure mangent-ils ?", o:["Alle otto.","Alle sette.","Alle nove."], a:2},
+  {q:"Perché non alle otto?", fr:"Pourquoi pas à huit heures ?", o:["È tutto pieno.","È chiuso.","È troppo presto."], a:0}]},
+ {id:"st-domenica", level:"A1", title:"Il pranzo della domenica", sub:"histoire 9 · A1 · le repas de famille", lines:[
+  ["La domenica, in Italia, si mangia in famiglia.","Le dimanche, en Italie, on mange en famille."],
+  ["A casa di nonna Maria il pranzo è lungo.","Chez grand-mère Maria, le déjeuner est long."],
+  ["Prima c'è l'antipasto: salame, formaggio e olive.","D'abord il y a l'antipasto : salami, fromage et olives."],
+  ["Poi c'è il primo: le lasagne.","Puis il y a le primo : les lasagnes."],
+  ["Dopo c'è il secondo: la carne con le patate.","Ensuite il y a le secondo : la viande avec des pommes de terre."],
+  ["Alla fine c'è il dolce: il tiramisù!","À la fin il y a le dessert : le tiramisu !"],
+  ["E poi, naturalmente, il caffè.","Et puis, bien sûr, le café."],
+  ["Tutti parlano insieme e ridono.","Tout le monde parle en même temps et rit."],
+  ["Il pranzo comincia all'una e finisce alle cinque!","Le déjeuner commence à une heure et finit à cinq heures !"],
+  ["Che famiglia!","Quelle famille !"]],
+  quiz:[
+  {q:"Qual è il primo?", fr:"Quel est le primo ?", o:["La carne.","Le lasagne.","Il tiramisù."], a:1},
+  {q:"Che dolce c'è?", fr:"Quel dessert y a-t-il ?", o:["Il tiramisù.","Il gelato.","La torta."], a:0},
+  {q:"Quando finisce il pranzo?", fr:"Quand finit le déjeuner ?", o:["Alle due.","A mezzanotte.","Alle cinque."], a:2}]},
+ {id:"st-giornata", level:"A1+", title:"Ieri a Venezia", sub:"histoire 10 · A1+ · raconter sa journée (passé)", lines:[
+  ["Ieri è stata una bella giornata.","Hier a été une belle journée."],
+  ["La mattina ho fatto colazione al bar.","Le matin, j'ai pris mon petit-déjeuner au bar."],
+  ["Poi sono andato in Piazza San Marco.","Puis je suis allé place Saint-Marc."],
+  ["C'erano molti turisti e molti piccioni!","Il y avait beaucoup de touristes et beaucoup de pigeons !"],
+  ["A pranzo ho mangiato le sarde in saor.","Au déjeuner, j'ai mangé des sardines in saor."],
+  ["È un piatto tipico veneziano, dolce e acido.","C'est un plat typique vénitien, sucré et acide."],
+  ["Il pomeriggio ho preso il vaporetto per Murano.","L'après-midi, j'ai pris le vaporetto pour Murano."],
+  ["A Murano ho visto come si lavora il vetro.","À Murano, j'ai vu comment on travaille le verre."],
+  ["La sera ho bevuto uno spritz in Campo Santa Margherita.","Le soir, j'ai bu un spritz au Campo Santa Margherita."],
+  ["Sono stanco, ma che bella giornata!","Je suis fatigué, mais quelle belle journée !"]],
+  quiz:[
+  {q:"Che cosa c'era in Piazza San Marco?", fr:"Qu'y avait-il place Saint-Marc ?", o:["Molte macchine.","Turisti e piccioni.","Nessuno."], a:1},
+  {q:"Che cosa ha mangiato a pranzo?", fr:"Qu'a-t-il mangé au déjeuner ?", o:["Le sarde in saor.","La pizza.","Le lasagne."], a:0},
+  {q:"Che cosa si lavora a Murano?", fr:"Que travaille-t-on à Murano ?", o:["Il legno.","Il formaggio.","Il vetro."], a:2}]}
+];
+let st=null;
+const stClean=t=>t.replace(/[«»"]/g,"");
+function stInfo(s){ try{ const v=JSON.parse(localStorage.getItem("coach-it-"+s.id)); return v&&typeof v==="object"?v:{reads:0,best:null}; }catch(e){ return {reads:0,best:null}; } }
+function stSave(s,v){ try{ localStorage.setItem("coach-it-"+s.id, JSON.stringify(v)); }catch(e){} }
+function startStory(i){
+  const s=STORIES[i]; try{ speechSynthesis.cancel(); }catch(e){}
+  if(rp){ rp=null; $("rpBox").classList.add("hidden"); }
+  st={s,i,playing:false,showFr:false,qk:0,score:0,firstTry:true}; cur=null;
+  ["startBox","startRow","actions","done"].forEach(x=>$(x).classList.add("hidden"));
+  $("cardBox").classList.remove("hidden"); $("mode").textContent="Petite histoire · niveau "+s.level;
+  $("it").textContent=s.title; $("it").classList.remove("hidden"); $("fr").textContent="Écoutez, comprenez, puis faites le quiz."; $("fr").className="fr";
+  $("phon").classList.add("hidden"); $("dots").innerHTML="";
+  $("stBox").classList.remove("hidden"); $("stQuiz").classList.add("hidden"); $("stEnd").classList.add("hidden");
+  $("hTitle").textContent=s.title; $("hSub").textContent="Coach d'italien · "+s.sub; document.title="Coach d'italien – "+s.title;
+  const inf=stInfo(s); $("pTxt").textContent=(inf.reads? "Lue "+inf.reads+" fois" : "Première lecture"); $("pBar").style.width=Math.min(100,inf.reads*20)+"%";
+  $("stLevel").textContent="Touchez une phrase pour l'entendre et voir sa traduction";
+  $("stText").innerHTML=s.lines.map((l,k)=>`<p class="st-line" data-k="${k}"><span class="st-it">${esc(l[0])}</span><span class="st-fr hidden">${esc(l[1])}</span></p>`).join("");
+  [...$("stText").querySelectorAll(".st-line")].forEach(p=>p.onclick=()=>{ stStop(); const k=+p.dataset.k; p.querySelector(".st-fr").classList.remove("hidden"); stMark(k); say(stClean(s.lines[k][0]),0.85,()=>stMark(-1)); });
+  $("stFr").textContent="🇫🇷 Tout traduire";
+  $("listTitle").textContent="La méthode, en 4 gestes";
+  $("list").innerHTML=[
+    ["1. Écoutez d'abord, sans lire la traduction.","Devinez le sens avec les mots que vous connaissez déjà."],
+    ["2. Touchez seulement les phrases qui bloquent.","La traduction apparaît phrase par phrase."],
+    ["3. Faites le petit quiz, en italien.","S'il est réussi, l'histoire est « compréhensible » : c'est le but."],
+    ["4. Réécoutez l'histoire demain et après-demain.","Lire plusieurs fois le même texte vaut mieux que d'en lire beaucoup."]
+  ].map(x=>`<div class="item"><div><b>${x[0]}</b><br><em>${x[1]}</em></div></div>`).join("");
+  pickVoice(); mood("wave",1600); bubble("Ascolta!",1400);
+}
+function stMark(k){ [...$("stText").querySelectorAll(".st-line")].forEach(p=>p.classList.toggle("on", +p.dataset.k===k)); }
+function stStop(){ if(st) st.playing=false; $("stPlay").textContent="🔊 Écouter l'histoire"; $("stSlow").textContent="🐢 Lentement"; try{ speechSynthesis.cancel(); }catch(e){} stMark(-1); }
+function stPlay(rate){
+  if(!st) return; if(st.playing){ stStop(); return; }
+  st.playing=true; const me=st; (rate<0.8?$("stSlow"):$("stPlay")).textContent="⏸ Pause";
+  const go=k=>{ if(st!==me || !me.playing) return; if(k>=me.s.lines.length){ stStop(); return; }
+    stMark(k); try{ $("stText").children[k].scrollIntoView({block:"nearest",behavior:"smooth"}); }catch(e){}
+    say(stClean(me.s.lines[k][0]), rate, ()=>setTimeout(()=>go(k+1), 350)); };
+  go(0);
+}
+function stToggleFr(){ if(!st) return; st.showFr=!st.showFr;
+  [...$("stText").querySelectorAll(".st-fr")].forEach(x=>x.classList.toggle("hidden",!st.showFr));
+  $("stFr").textContent= st.showFr ? "🙈 Cacher la traduction" : "🇫🇷 Tout traduire"; }
+function stQuizStart(){ if(!st) return; stStop(); st.qk=0; st.score=0; $("stQuiz").classList.remove("hidden"); $("stEnd").classList.add("hidden"); stQ(); }
+function stQ(){
+  const q=st.s.quiz[st.qk]; st.firstTry=true;
+  $("stQnum").textContent="Domanda "+(st.qk+1)+" / "+st.s.quiz.length;
+  $("stQ").textContent=q.q; $("stQfr").textContent=q.fr; $("stQfr").classList.add("hidden"); $("stQfb").className="feedback hidden";
+  $("stOpts").innerHTML=q.o.map((o,j)=>`<button class="b-sec st-opt" data-j="${j}">${esc(o)}</button>`).join("");
+  [...$("stOpts").querySelectorAll("button")].forEach(b=>b.onclick=()=>stAnswer(+b.dataset.j,b));
+  try{ $("stQuiz").scrollIntoView({block:"nearest",behavior:"smooth"}); }catch(e){}
+  say(q.q,0.9);
+}
+function stAnswer(j,btn){
+  const q=st.s.quiz[st.qk];
+  if(j===q.a){
+    if(st.firstTry) st.score++;
+    btn.classList.add("st-good"); [...$("stOpts").querySelectorAll("button")].forEach(b=>b.disabled=true);
+    cheer(); const f=$("stQfb"); f.className="feedback ok"; f.textContent="Esatto ! "+q.o[q.a]; say(q.o[q.a],0.9);
+    setTimeout(()=>{ st.qk++; if(st.qk<st.s.quiz.length) stQ(); else stFinish(); },1600);
+  } else {
+    st.firstTry=false; btn.classList.add("st-bad"); btn.disabled=true; comfort();
+    $("stQfr").classList.remove("hidden");
+    const f=$("stQfb"); f.className="feedback ko"; f.textContent="Non ancora… Relisez l'histoire : la réponse y est.";
+  }
+}
+function stFinish(){
+  const inf=stInfo(st.s), n=st.s.quiz.length;
+  inf.reads=(inf.reads||0)+1; inf.best=Math.max(st.score, inf.best||0); stSave(st.s,inf);
+  $("pTxt").textContent="Lue "+inf.reads+" fois"; $("pBar").style.width=Math.min(100,inf.reads*20)+"%";
+  $("stScore").textContent=st.score+" / "+n+" du premier coup. "+(st.score===n
+    ? "Histoire comprise ! Réécoutez-la demain sans traduction, puis passez à la suivante."
+    : "Réécoutez l'histoire, touchez les phrases difficiles, et refaites le quiz.");
+  $("stHead").textContent = st.score===n ? "Ben fatto!" : "Quasi! Ancora una volta.";
+  $("stQuiz").classList.add("hidden"); $("stEnd").classList.remove("hidden");
+  if(st.score===n) party(); else cheer();
+  try{ $("stEnd").scrollIntoView({block:"nearest",behavior:"smooth"}); }catch(e){}
+}
+$("stPlay").onclick=()=>stPlay(0.9); $("stSlow").onclick=()=>stPlay(0.65); $("stFr").onclick=stToggleFr;
+$("stQuizBtn").onclick=stQuizStart; $("stReplay").onclick=()=>{ if(st) startStory(st.i); };
+$("stNext").onclick=()=>{ if(st) startStory((st.i+1)%STORIES.length); }; $("stHome").onclick=()=>home();
 let startIdx=0; try{ const c=localStorage.getItem("coach-it-current"); const k=SCENES.findIndex(x=>x.id===c); if(k>=0) startIdx=k; }catch(e){}
 selectScene(startIdx);
 if("serviceWorker" in navigator){ window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{})); }
