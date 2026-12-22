@@ -2002,6 +2002,21 @@ $("stQuizBtn").onclick=stQuizStart; $("stReplay").onclick=()=>{ if(st) startStor
 $("stNext").onclick=()=>{ if(st) startStory((st.i+1)%STORIES.length); }; $("stHome").onclick=()=>home();
 let startIdx=0; try{ const c=localStorage.getItem("coach-it-current"); const k=SCENES.findIndex(x=>x.id===c); if(k>=0) startIdx=k; }catch(e){}
 selectScene(startIdx);
+/* Écran allumé pendant l'utilisation ; relâché après 10 min sans toucher l'écran, pour la batterie */
+const WAKE_IDLE=10*60*1000; let wakeLock=null, wakeBusy=false, wakeTimer=null;
+async function wakeOn(){
+  if(!("wakeLock" in navigator) || document.visibilityState!=="visible") return;
+  clearTimeout(wakeTimer); wakeTimer=setTimeout(wakeOff,WAKE_IDLE);
+  if(wakeLock || wakeBusy) return;
+  wakeBusy=true;
+  try{ const l=await navigator.wakeLock.request("screen"); wakeLock=l; l.addEventListener("release",()=>{ if(wakeLock===l) wakeLock=null; }); }catch(e){}
+  wakeBusy=false;
+}
+function wakeOff(){ const l=wakeLock; wakeLock=null; if(l) l.release().catch(()=>{}); }
+document.addEventListener("click",wakeOn,true);
+document.addEventListener("touchend",wakeOn,{capture:true,passive:true});
+document.addEventListener("visibilitychange",wakeOn);
+wakeOn();
 if("serviceWorker" in navigator){ window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{})); }
 </script>
 </body>
